@@ -134,30 +134,64 @@ code_added() {
 
 # Added lines that are inside a test module or a test file, printed unchanged.
 # Several rules are about library code reachable from an HTTP handler and do not
-# bind a unit test: a test that builds its own tokio runtime is normal. Approximate
-# "inside a test module" by the first `#[cfg(test)]` in the file, which in this
-# codebase is the bottom test module.
+# bind a unit test: a test that builds its own tokio runtime is normal.
+#
+# A line is test code when its file is a test file, or when the line lies inside
+# an inline module that a `#[cfg(test)]` gates. Each such module's range comes
+# from its braces (test_module_ranges). Two earlier rules were wrong:
+#   - Everything after the FIRST `#[cfg(test)]` exempted whole production files,
+#     because many files open with a `#[cfg(test)]` that gates a `use`, a helper
+#     `fn` or a `const`.
+#   - Everything after the LAST `#[cfg(test)]` module missed each earlier test
+#     module of a file with two or more of them, so a runtime that a test in the
+#     first module builds was a CERTAIN Rule 9 hit that no change could clear.
+# A `#[cfg(test)]` counts only when the next code line opens a module with `{`.
+# Attribute, comment and blank lines may come between them. A gated `mod x;` (a
+# module in its own file) has no range here; that file is judged by its own path.
+test_module_ranges() {  # test_module_ranges <file> -> "start end" lines
+    awk '
+        function braces(s,    t) {
+            t = s
+            gsub(/"([^"\\]|\\.)*"/, "", t)     # drop string literals
+            sub(/\/\/.*$/, "", t)              # drop a line comment
+            return gsub(/\{/, "{", t) - gsub(/\}/, "}", t)
+        }
+        function open_mod() {
+            start = NR; inmod = 1; gated = 0
+            depth = braces($0)
+            if (depth <= 0) { print start, NR; inmod = 0 }
+        }
+        {
+            if (inmod) {
+                depth += braces($0)
+                if (depth <= 0) { print start, NR; inmod = 0 }
+                next
+            }
+            if ($0 ~ /^[[:space:]]*#\[cfg\(test\)\]/) {
+                gated = 1
+                if ($0 ~ /(^|[^A-Za-z0-9_])mod[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\{/) open_mod()
+                next
+            }
+            if (gated) {
+                if ($0 ~ /^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?mod[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\{/) { open_mod(); next }
+                if ($0 ~ /^[[:space:]]*(#\[|\/\/|$)/) next
+                gated = 0
+            }
+        }
+    ' "$1" 2>/dev/null
+}
+
 is_test_context() {  # is_test_context <file> <line>
-    local f="$1" l="$2" ln nxt boundary=""
+    local f="$1" l="$2" s e
     case "$f" in */tests/*|*/benches/*|*_test.rs|*/test_*.rs) return 0 ;; esac
     [ -f "$f" ] || return 1
-    # The boundary is the LAST `#[cfg(test)]` that introduces a MODULE — the
-    # bottom test module. Taking the FIRST marker instead was wrong in the
-    # dangerous direction: 245 files in this workspace open with a `#[cfg(test)]`
-    # gating a `use`, a helper `fn`, or a `const`, and treating everything after
-    # it as test code exempted whole production files from every rule that uses
-    # this helper. A marker gating anything other than a module is skipped.
-    while IFS=: read -r ln _; do
-        [ -n "$ln" ] || continue
-        nxt="$(sed -n "$((ln + 1))p" "$f" 2>/dev/null)"
-        case "$nxt" in
-            *"mod "*) boundary="$ln" ;;
-        esac
+    while read -r s e; do
+        [ -n "$s" ] || continue
+        if [ "$l" -ge "$s" ] && [ "$l" -le "$e" ]; then return 0; fi
     done <<EOF
-$(grep -n '#\[cfg(test)\]' "$f" 2>/dev/null)
+$(test_module_ranges "$f")
 EOF
-    [ -n "$boundary" ] || return 1
-    [ "$l" -ge "$boundary" ]
+    return 1
 }
 
 # Split "file:line:content" input into production hits (stdout) and test-context

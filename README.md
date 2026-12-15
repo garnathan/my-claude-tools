@@ -7,12 +7,19 @@ Personal, reusable [Claude Code](https://claude.com/claude-code) skills **and pl
 | Skill | What it does |
 |---|---|
 | **`/bug-hunt`** | Adversarial, oracle-driven bug hunt for any app (web/API/service/CLI/agent). Recon+threat-model → **manufacture oracles** (invariants, metamorphic relations, differential pairs, state machines, variant-from-history) → **static-analysis taint sweep** (Semgrep/CodeQL interprocedural source→sink as a recon multiplier) → parallel fan-out per domain → **prove impact** (Confirmed vs Suspected) → self-critique → regression test per bug. Variant analysis climbs the **abstraction ladder** (L0 exact→L3 taint) to turn a past bug into a query that finds its siblings. ~180-class taxonomy + detection toolkit + oracle-methods. Litmus: find *new* real bugs in an already-checked app. |
-| **`/deai`** | Rewrite AI-generated text so it reads as genuinely human-written in a professional register — strip LLM signatures (flagged vocab, scaffolding, em-dash overuse, uniform cadence, no-stance hedging) while preserving meaning and never fabricating. Litmus: output reads "probably not AI". |
+| **`/deai`** | Write or rewrite text so it reads as human-written. It fires on every Slack message, email or reply the user will send, not only on "de-AI this". It catches the structural tells current Claude output gives away (setup lines like "Here's where it stands", colon reveals, manufactured punchy fragments, over-explaining, neat closers) as well as the classic flagged vocabulary. An optional personal voice profile, measured from the user's own messages, lives in the gitignored `voice.local.md` and wins over the generic rules. Litmus: the recipient never suspects anyone but the user wrote it. |
 | **`/chaos`** | API-focused chaos engineering. Hypothesis → inject one fault (via a **shipped zero-dependency fault proxy** — no Toxiproxy/Gremlin needed) → **verify the resilience mechanism's fingerprint** (breaker = latency cliff, retry = bounded inbound count + jitter, fallback = degraded body, shed = fast 429+Retry-After) → recover → self-critique. Strict blast-radius + auto-disarm safety; regression experiment per weakness. Litmus: prove a mechanism carries a fault, or find the weakness — never leave a fault armed. |
 | **`/pentest`** | Authorized penetration test against any system you own/are permitted to test. **Rules-of-engagement gate** (authorization is non-skippable) → recon → enumeration → threat model + **attack tree** → exploitation (Confirmed vs Suspected, **non-destructive minimum proof**) → **vulnerability chaining** (low+low→critical toward a crown-jewel objective) → post-exploitation/blast-radius → CVSS-scored **professional report** + retest check per finding. Aligned to PTES, NIST SP 800-115, OWASP WSTG/ASVS/API Top 10, MITRE ATT&CK. Litmus: a *demonstrated chain* to an objective, not a CVE list. |
 | **`/llm-eval`** | Build/run a rigorous eval of any LLM app or agent — **and make the eval itself trustworthy.** Deterministic-first metrics → **validate every judge against human labels (Cohen's κ)** before trusting its number → claim-decomposition **faithfulness/hallucination** detection → **judge-bias controls** (position-swap/verbosity/self-preference) → **statistical honesty** (paired-difference + confidence intervals + fixed temperature; never a win on noise). Ships a **zero-dependency eval harness** (deterministic + judge scorers, position-swap, κ meta-eval, CI-bound gate) — no promptfoo/DeepEval/RAGAS needed. Litmus: find a flaw in a trusted benchmark (unvalidated judge, biased rubric, an A/B "win" inside the noise) or catch a regression it misses. |
 | **`/ui-verify`** | Prove a deployed web UI actually **works**, not just loads — *"deployed ≠ working"*. Asserts a ladder (L0 loads → L1 renders real content → L2 wired to backend → L3 functional/streaming): **semantic content oracles**, **console + network fail-gates** (incl. wrong-endpoint detection), **SSE** streaming verification, visual baseline diff, axe a11y — with deterministic waits + **retry-quorum** so a pass means a pass, and a **structured evidence report**. Ships a **zero-dependency CDP driver** (Node 22 + Chrome, no npm/Playwright); also uses the chrome-devtools MCP or Playwright when present. Litmus: catch a 200-but-broken page an HTTP/screenshot check misses. |
 | **`/debug`** | Find the **root cause** of a failure by disciplined hypothesis-and-falsification with shipped instrumentation — never fix before you understand. Distributed-systems-aware (containers/LB/cross-VCN/IAM eventual-consistency/shared resources): reproduce → observe → hypothesize → **falsify by toggling** → bisect → confirm → prove the fix → regression-guard, with a **Confirmed-vs-Suspected gate** (correlation ≠ cause) + a localization **decision tree**. Ships a **zero-dependency boundary tracer** (DNS/TCP/TLS/HTTP/auth/content probes + **working-vs-failing differential**). Litmus: localize a failure to its first divergent boundary + confirm by toggling, without shotgun-changing anything. |
+
+## Utility skills
+
+| Skill | What it does |
+|---|---|
+| **`/drawio-diagrams`** | Create clean, committable draw.io (`.drawio`) diagrams: architecture, deployment and CI pipelines, flowcharts, data-flow maps. Ships a template, an mxGraph cheatsheet and a validator script. |
+| **github-status-check** | When anything GitHub-related behaves in a way you cannot explain (a push that starts no workflow, a job failing on a GitHub API read, a stuck merge queue), check githubstatus.com before spending time on a diagnosis. |
 
 ## Engineering standards & quality
 
@@ -57,8 +64,11 @@ my-claude-tools/
 │   │   ├── detection-toolkit.md# how to run each probe
 │   │   └── oracle-methods.md   # manufacture-an-oracle techniques + hunt rigor (the expert brain)
 │   ├── deai/
-│   │   ├── SKILL.md            # de-AI text → human, professional register
-│   │   └── ai-tells.md         # AI-writing tells + fixes (two-tier model)
+│   │   ├── SKILL.md            # drafting rules for messages the user sends + the rewrite method
+│   │   ├── ai-tells.md         # AI-writing tells + fixes; section 0 is Claude's own structural tells
+│   │   └── voice*.local.md     # optional personal voice profile and samples (gitignored, never pushed)
+│   ├── drawio-diagrams/        # SKILL.md + assets/template.drawio, references/, scripts/validate_drawio.py
+│   ├── github-status-check/SKILL.md
 │   ├── chaos/
 │   │   ├── SKILL.md            # orchestration: recon → hypothesis → inject → verify fingerprint → recover
 │   │   ├── fault-catalog.md    # API faults + targeting map (which edge tests which mechanism)

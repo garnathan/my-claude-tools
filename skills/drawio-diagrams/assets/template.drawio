@@ -1,0 +1,39 @@
+<mxfile host="app.diagrams.net" agent="drawio-diagrams-skill" version="24.0.0">
+  <diagram id="template" name="Template">
+    <mxGraphModel dx="1100" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" page="1" pageScale="1" pageWidth="800" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="&lt;b&gt;Diagram title&lt;/b&gt;  (one short line)" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="120" y="16" width="320" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- zone band: drawn before its nodes so they sit on top -->
+        <mxCell id="zone" value="Stage / group" style="rounded=1;fillColor=#E3F2FD;strokeColor=#1565C0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;opacity=50;" vertex="1" parent="1">
+          <mxGeometry x="120" y="56" width="280" height="232" as="geometry" />
+        </mxCell>
+
+        <!-- main flow: same centre-x (200) so the arrows are dead straight -->
+        <mxCell id="a" value="&lt;b&gt;Step A&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="84" width="160" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="b" value="&lt;b&gt;Step B&lt;/b&gt;&lt;br&gt;does the thing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;" vertex="1" parent="1">
+          <mxGeometry x="200" y="170" width="160" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="c" value="&lt;b&gt;Done&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="240" width="160" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- callout in its own column, joined by a short horizontal dashed line -->
+        <mxCell id="note" value="short callout" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#FBC02D;size=12;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="460" y="170" width="200" height="44" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#444;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#444;" edge="1" parent="1" source="b" target="c"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="cn" style="html=1;endArrow=none;dashed=1;strokeColor=#BBB;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="note" target="b"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

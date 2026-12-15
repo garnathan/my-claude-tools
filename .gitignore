@@ -19,3 +19,6 @@ __pycache__/
 # Scratch
 /tmp/
 *.log
+
+# Personal writing samples for the deai voice profile (real names, personal details)
+*.local.md

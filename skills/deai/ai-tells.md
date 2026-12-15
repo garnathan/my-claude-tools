@@ -10,6 +10,34 @@
 
 ---
 
+## 0. Claude's own tells (check these first - they're what gives a drafted message away)
+
+The vocabulary list below is the 2023-24 GPT signature. Current Claude output rarely says "delve"; it gives itself away through structure. Every item here was found in real drafts a user was handed in Nov-Dec 2026. Go through this checklist line by line on every draft.
+
+- [ ] **Setup line before the point.** "Here's where it stands." "Here's the thing." "Quick update:" "Short version:" "Bottom line:" → delete; open on the point itself.
+- [ ] **Manufactured punchy fragment.** "One thing though." "The fix?" "And that matters." A short sentence that carries no information and exists for rhythm. → delete, or merge into the next sentence. (A short sentence that carries information, like "Approved.", is fine.)
+- [ ] **Colon reveal.** "One real blocker: a critical bug..." "The catch: ..." → plain sentence: "There's one blocker, a critical bug..." or just state it.
+- [ ] **Symmetric pairs and negation.** "It never returned a wrong answer and never lost a write." "not X, but Y". "either answered correctly or returned empty". → one at most per message; usually state the single fact that matters.
+- [ ] **Parenthetical glosses.** "ci.yml (the review bot)", "B7 (the payment bug)". If the reader knows it, cut the gloss; if they don't, ask whether they need the name at all.
+- [ ] **Over-completeness.** Three supporting reasons where one does it; answering the follow-up question nobody asked; the proof that belongs on the PR. → keep the verdict and the one ask. Point at where the detail lives.
+- [ ] **Neat closer or offer.** "Let me know if you have any questions." "Happy to walk through it." "Hope that helps." A last line that recaps. → delete. Real people stop when they're done.
+- [ ] **Status-report scaffolding in a chat message.** "Status:", "Next steps:", bold labels, bullets in a 4-line Slack. → prose.
+- [ ] **Too even, too polished.** Every sentence complete, balanced and the same weight; every list exactly three items ("database outages, replica restarts, an unreachable model"). → vary, cut a list to the one item that matters, let one sentence be loose.
+- [ ] **Stacked softeners.** "I think it's probably just..." → one hedge, or none if it's confirmed.
+- [ ] **Narrating the hand-over.** "Here's the reply for Sam:" in front of the draft. → give the draft bare.
+- [ ] **Em-dashes.** Any "—" → spaced hyphen, full stop or comma. (Plenty of people use spaced hyphens often. They aren't the tell. The em-dash is.)
+- [ ] **Habits that aren't the user's.** If there's a voice profile, check the draft against it: contractions, dashes, capitalisation, spelling. A habit the user never has is a giveaway.
+
+Worked example, with the same shape as a real leadership email opener from Dec 2026 (details changed):
+
+> We've been load-testing the 3.1 release for three weeks ahead of Friday's launch. Here's where it stands. One real blocker: a critical bug (B7) where a retried payment call can charge an order twice...
+
+Tells: setup line ("Here's where it stands."), colon reveal ("One real blocker:"), gloss ("(B7)" plus the explanation). Human version:
+
+> We've been load-testing 3.1 for three weeks ahead of Friday's launch, and there's one thing blocking it - a retried payment call can charge an order twice (B7)...
+
+---
+
 ## 1. Lexical blocklist (priority-ordered by measured spike)
 
 Replace or delete. Order reflects how strongly each correlates with AI in formal text (PubMed-measured % increases 2022→2024 in parentheses where known).
@@ -117,7 +145,7 @@ Fix for the reader; know they don't move the statistical needle on their own.
 
 ## 5. Statistical signatures (the part that survives paraphrasing — fix these or it stays detectable)
 
-- **Burstiness (sentence-length variance).** Humans mix 3-word and 40-word sentences; AI runs 18–24-word sentences one after another. This uniformity is the biggest surviving tell. **Fix — Short–Long–Short:** never let three same-length sentences sit together. Put a ≤5-word sentence beside a 35-word one. At least one very short sentence per paragraph. This single move is the highest-leverage edit in the whole playbook.
+- **Burstiness (sentence-length variance).** Humans mix 3-word and 40-word sentences; AI runs 18–24-word sentences one after another. **Fix:** never let three same-length sentences sit together. But the short sentence has to carry information. The old advice here ("at least one ≤5-word sentence per paragraph") taught models to bolt on dramatic fragments like "One thing though." - and that's now a tell of its own (section 0).
 - **Perplexity (word-choice predictability).** AI picks the highest-probability next word, so the text is too smooth. **Fix:** one genuinely unexpected-but-correct word per passage; a concrete proper noun; an exact number. Not thesaurus swaps (those stay flat).
 - **Lexical diversity.** AI repeats vocabulary and structure. **Fix:** vary sentence openings (not every one subject-first), vary syntax, don't reuse the same connective.
 - **Vary perplexity *and* burstiness together.** Changing words while keeping uniform rhythm still gets flagged. Cadence variance is the one that matters most.

@@ -63,8 +63,8 @@ Verdict vocabulary: **VERIFIED** (every applicable rung asserted + passed, evide
 ## Driving headless Chrome with zero npm deps (CDP)
 
 Node 22 ships global `fetch` and global `WebSocket` (Undici, on by default), so the shipped `verify.mjs` drives Chrome with no install:
-1. **Launch:** `chrome --headless=new --remote-debugging-port=9222 --no-first-run --user-data-dir=<tmp>` (use `--headless=new`; old headless is a no-op on recent Chrome). Or attach to an already-running instance.
-2. **Discover:** `fetch('http://127.0.0.1:9222/json/version')` → browser `webSocketDebuggerUrl`; `GET /json/new?<url>` or `/json` → a page target's `webSocketDebuggerUrl`.
+1. **Launch:** `chrome --headless=new --remote-debugging-port=0 --no-first-run --user-data-dir=<tmp>` (use `--headless=new`; old headless is a no-op on recent Chrome). Port `0` lets Chrome pick a free port. Do not hard-code 9222: an everyday Chrome with remote debugging turned on at `chrome://inspect` listens there, and a test Chrome that asks for the same port ends up on another address, so discovery reaches the wrong browser.
+2. **Discover:** read `<tmp>/DevToolsActivePort` (line 1 is the port, line 2 is `/devtools/browser/<id>`). Then `fetch('http://127.0.0.1:<port>/json/version')` and check that its `webSocketDebuggerUrl` ends with that line-2 path, which proves the port answers for your Chrome. `GET /json/new?<url>` or `/json` gives a page target's `webSocketDebuggerUrl`.
 3. **Connect:** `new WebSocket(wsUrl)`; send `{id,method,params}`, receive `{id,result|error}` and unsolicited `{method,params}` events. Match `id`→resolver in a Map; buffer events by method.
 4. **Command flow:** `Page.enable`, `Runtime.enable`, `Network.enable`, `Log.enable`/`Runtime` console → subscribe `Network.requestWillBeSent`/`responseReceived` (network log + fail-gate), `Runtime.consoleAPICalled`(level error)/`Runtime.exceptionThrown` (console fail-gate) → `Page.navigate{url}` + await `Page.loadEventFired` (L0) → `Runtime.evaluate{expression,returnByValue:true}` for L1 oracles and the SSE monotonic-length poll (L3) → `Page.captureScreenshot{format:'png'}`.
 

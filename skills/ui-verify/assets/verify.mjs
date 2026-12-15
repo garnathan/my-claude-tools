@@ -16,9 +16,12 @@
  *
  * ── Run ──────────────────────────────────────────────────────────────────
  *   node verify.mjs --url https://app.example.com [--config verify.json] \
- *        [--chrome "/path/to/chrome"] [--port 9222] [--out report.json] \
+ *        [--chrome "/path/to/chrome"] [--port 0] [--out report.json] \
  *        [--screenshot shot.png] [--quorum 1] [--timeout 20000]
  *   # exit 0 = VERIFIED, 1 = BROKEN (an assertion failed), 2 = UNVERIFIED/usage
+ *   # --port 0 (the default) lets Chrome pick a free port. A fixed port fails
+ *   # when another browser holds it, e.g. an everyday Chrome with remote
+ *   # debugging turned on at chrome://inspect, which listens on 9222.
  *
  * ── Config (verify.json — every field optional) ───────────────────────────
  *   {
@@ -47,12 +50,12 @@
  * or are authorised to test.
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 function arg(n, d) { const i = process.argv.indexOf(`--${n}`); return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : d; }
-const URL_ = arg('url'); const CFG = arg('config'); const PORT = Number(arg('port', 9222));
+const URL_ = arg('url'); const CFG = arg('config'); const PORT = Number(arg('port', 0));
 const OUT = arg('out'); const SHOT = arg('screenshot'); const QUORUM = Number(arg('quorum', 1));
 const TIMEOUT = Number(arg('timeout', 20000));
 if (!URL_) { console.error('usage: verify.mjs --url <url> [--config verify.json] [--screenshot shot.png] [--out report.json]'); process.exit(2); }
@@ -82,18 +85,40 @@ const chrome = spawn(chromeBin, [
 let chromeErr = null;
 chrome.on('error', (e) => { chromeErr = e; });
 
+// Chrome writes "<port>\n/devtools/browser/<id>" to <user-data-dir>/DevToolsActivePort
+// once its server listens. Reading it gives the real port (needed for --port 0),
+// and the browser id proves that the port answers for THIS Chrome, not for
+// another browser that already held the port.
+function activePort() {
+  try {
+    const [port, path] = readFileSync(join(userDir, 'DevToolsActivePort'), 'utf8').split('\n').map(s => s.trim());
+    return Number(port) > 0 && path?.startsWith('/devtools/browser/') ? { port: Number(port), path } : null;
+  } catch { return null; } // not written yet
+}
+
 async function pageWsUrl() {
   const deadline = Date.now() + 12000;
+  let last = 'Chrome did not write DevToolsActivePort';
   while (Date.now() < deadline) {
     if (chromeErr) throw new Error(`chrome launch failed (${chromeBin}): ${chromeErr.message}`);
-    try {
-      const targets = await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.json());
-      const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
-      if (page) return page.webSocketDebuggerUrl;
-    } catch { /* not up yet */ }
+    const ap = activePort();
+    if (ap) {
+      const base = `http://127.0.0.1:${ap.port}`;
+      const version = await fetch(`${base}/json/version`).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (version && !String(version.webSocketDebuggerUrl || '').endsWith(ap.path)) {
+        throw new Error(`port ${ap.port} answers for a different browser — omit --port so Chrome picks a free one`);
+      }
+      if (!version) last = `no CDP answer on ${base}/json/version`;
+      else {
+        const targets = await fetch(`${base}/json`).then(r => r.json()).catch(() => []);
+        const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+        last = 'no page target yet';
+      }
+    }
     await sleep(200);
   }
-  throw new Error('CDP endpoint did not come up — is the Chrome binary correct? set --chrome or CHROME_BIN');
+  throw new Error(`CDP endpoint did not come up (${last}) — is the Chrome binary correct? set --chrome or CHROME_BIN; with a fixed --port, check that no other browser holds it`);
 }
 
 // ── minimal CDP client over the built-in WebSocket ──────────────────────────
@@ -198,6 +223,20 @@ async function runOnce() {
   return { checks, consoleErrors, network: responses };
 }
 
+// Stop Chrome BEFORE removing its profile: a Chrome that still runs writes
+// files back into the directory as it exits, so remove-then-kill leaks it.
+async function shutdown() {
+  if (!chromeErr && chrome.exitCode === null && chrome.signalCode === null) {
+    const exited = new Promise(r => chrome.once('exit', r));
+    try { chrome.kill(); } catch { /* */ }
+    if (await Promise.race([exited.then(() => true), sleep(5000).then(() => false)]) === false) {
+      try { chrome.kill('SIGKILL'); } catch { /* */ }
+      await Promise.race([exited, sleep(2000)]);
+    }
+  }
+  rmSync(userDir, { recursive: true, force: true });
+}
+
 // ── quorum + report ─────────────────────────────────────────────────────────
 try {
   const runs = [];
@@ -215,10 +254,10 @@ try {
   for (const c of merged) console.log(`  ${tick(c.ok)} [${c.level}] ${c.name}${c.ok ? '' : '  → ' + JSON.stringify(c.detail)}`);
   console.log(`  network: ${report.network_summary.total} req (${report.network_summary.api} ${API_PREFIX}) · console errors: ${last.consoleErrors.length}`);
   console.log(`VERDICT: ${verdict}${failed.length ? ` (${failed.length} failed assertion(s))` : ''}`);
-  rmSync(userDir, { recursive: true, force: true }); try { chrome.kill(); } catch { /* */ }
+  await shutdown();
   process.exit(verdict === 'VERIFIED' ? 0 : 1);
 } catch (e) {
   console.error(`UNVERIFIED: ${e.message}`);
-  rmSync(userDir, { recursive: true, force: true }); try { chrome.kill(); } catch { /* */ }
+  await shutdown();
   process.exit(2);
 }

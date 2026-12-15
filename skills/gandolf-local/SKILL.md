@@ -56,6 +56,13 @@ to skip the build, `--skip-pregate` when you have just run it. `pregate.sh` also
 takes `--no-test` and `--rule0-only` (the commit-scoped sweep on its own, which
 is what `--check` re-runs on every push).
 
+`review.sh` saves each report as `.git/gandolf-local/reports/<key>.md` and copies
+it to `.git/gandolf-local/latest.md`. Read a report with the Read tool or `grep`,
+not with a regex `sed` such as `sed -n '/^### HIGH/,/^### LOW/p'`. Claude Code
+cannot prove that a regex `sed` script only reads, so it treats it as a file edit.
+`.git/` is a protected path, so that edit asks for permission even when `Bash` is
+on the allow list. `sed -n '10,40p'` (line numbers only) does not ask.
+
 Three things the pre-gate does that are worth knowing, because each one exists to
 stop it reporting something untrue:
 

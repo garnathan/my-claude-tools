@@ -322,8 +322,15 @@ for lens in $LENSES; do
     # reviewer died instantly on "Input must be provided either through stdin or
     # as a prompt argument". Standard input also removes any argument-length
     # ceiling on a long brief.
+    # --strict-mcp-config with no --mcp-config loads NO MCP servers. A reviewer
+    # needs only the repo and the diff. Without the flag, every reviewer started
+    # all of the user's MCP servers, including the browser MCP that attaches to
+    # the user's signed-in everyday Chrome with pre-approved tools, and a
+    # reviewer that reads an untrusted diff must not be able to drive it.
+    # Keep the flag before --allowedTools, which is variadic (see above).
     MAX_THINKING_TOKENS=32000 claude -p \
         --model "$MODEL" \
+        --strict-mcp-config \
         --allowedTools "$REVIEW_TOOLS" \
         <"$RUN/prompt-$lens.md" \
         >"$RUN/report-$lens.md" 2>"$RUN/stderr-$lens.log" &
@@ -486,8 +493,10 @@ Omit a section that would be empty, except `### Lenses`, which is always present
 EOF
 } >"$CONSOL_PROMPT"
 
+# No MCP servers for the consolidator either; see the reviewer launch above.
 MAX_THINKING_TOKENS=32000 claude -p \
     --model "$MODEL" \
+    --strict-mcp-config \
     --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git show:*),Bash(cat:*),Bash(sed:*),Bash(rg:*)" \
     <"$CONSOL_PROMPT" \
     >"$RUN/consolidated.md" 2>"$RUN/stderr-consolidate.log"
